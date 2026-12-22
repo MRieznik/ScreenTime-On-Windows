@@ -19,7 +19,7 @@ public static class StartupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[StartupService] Error al verificar registro: {ex.Message}");
+            Debug.WriteLine($"[StartupService] Error checking registry: {ex.Message}");
             return false;
         }
     }
@@ -50,7 +50,7 @@ public static class StartupService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[StartupService] Error al configurar inicio con Windows: {ex.Message}");
+            Debug.WriteLine($"[StartupService] Error configuring Windows startup: {ex.Message}");
             return false;
         }
     }

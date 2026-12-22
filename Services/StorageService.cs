@@ -94,7 +94,7 @@ public class StorageService
                             if (!File.Exists(destFile))
                             {
                                 File.Copy(file, destFile, overwrite: false);
-                                Debug.WriteLine($"[StorageService] Migrado: {fileName} -> {_dataDirectory}");
+                                Debug.WriteLine($"[StorageService] Migrated: {fileName} -> {_dataDirectory}");
                             }
                         }
                     }
@@ -104,7 +104,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[StorageService] Error en migración: {ex.Message}");
+            Debug.WriteLine($"[StorageService] Migration error: {ex.Message}");
         }
     }
 
@@ -129,7 +129,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al cargar configuración: {ex.Message}");
+            Console.WriteLine($"Error loading config: {ex.Message}");
         }
 
         var defaultConfig = new TrackerConfig();
@@ -146,7 +146,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al guardar configuración: {ex.Message}");
+            Console.WriteLine($"Error saving config: {ex.Message}");
         }
     }
 
@@ -159,7 +159,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al guardar configuración síncrono: {ex.Message}");
+            Console.WriteLine($"Error saving config (sync): {ex.Message}");
         }
     }
 
@@ -186,7 +186,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al cargar datos del día {date}: {ex.Message}");
+            Console.WriteLine($"Error loading daily data for {date}: {ex.Message}");
         }
 
         return new DailyTrackingData { Date = date };
@@ -215,7 +215,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al cargar datos del día {date} (síncrono): {ex.Message}");
+            Console.WriteLine($"Error loading daily data for {date} (sync): {ex.Message}");
         }
 
         return new DailyTrackingData { Date = date };
@@ -231,7 +231,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al guardar datos diarios: {ex.Message}");
+            Console.WriteLine($"Error saving daily data: {ex.Message}");
         }
     }
 
@@ -245,7 +245,7 @@ public class StorageService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error al guardar datos diarios síncrono: {ex.Message}");
+            Console.WriteLine($"Error saving daily data (sync): {ex.Message}");
         }
     }
 

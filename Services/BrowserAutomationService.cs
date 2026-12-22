@@ -53,7 +53,7 @@ public class BrowserAutomationService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[BrowserAutomation] Error UI Automation: {ex.Message}");
+            Debug.WriteLine($"[BrowserAutomation] UI Automation error: {ex.Message}");
         }
 
         return ExtractFallbackFromTitle(exeName, windowTitle);
