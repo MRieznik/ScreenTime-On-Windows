@@ -23,19 +23,20 @@ public class MainViewModel : ViewModelBase
     private string _gamingTime = "00m 00s";
     private int _gamingSeconds;
     private double _gamingPercent;
-    private string _topGame = "Sin actividad";
+    private string _topGame = LocalizationService.Instance.Get("Card_NoActivity");
 
     private string _desktopTime = "00m 00s";
     private int _desktopSeconds;
     private double _desktopPercent;
-    private string _topDesktopApp = "Sin actividad";
+    private string _topDesktopApp = LocalizationService.Instance.Get("Card_NoActivity");
 
     private string _webTime = "00m 00s";
     private int _webSeconds;
     private double _webPercent;
-    private string _topWebDomain = "Sin actividad";
+    private string _topWebDomain = LocalizationService.Instance.Get("Card_NoActivity");
 
-    private string _activeAppText = "Esperando detección...";
+    private string _activeAppText = LocalizationService.Instance.Get("Banner_Waiting");
+    private bool _hasActiveActivity = false;
     private string _activeCategory = "Inactivo";
     private string _activeCategoryIcon = "⏸️";
 
@@ -59,6 +60,8 @@ public class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(CanGoToNextDay));
                 OnPropertyChanged(nameof(ViewModeBadge));
                 OnPropertyChanged(nameof(DateNavigationLabel));
+                OnPropertyChanged(nameof(TotalCardTitle));
+                OnPropertyChanged(nameof(BreakdownHeader));
                 _ = LoadDateDataAsync(_selectedDate);
             }
         }
@@ -66,18 +69,25 @@ public class MainViewModel : ViewModelBase
 
     public bool IsViewingToday => _selectedDate.Date == DateTime.Today;
     public bool CanGoToNextDay => _selectedDate.Date < DateTime.Today;
-    public string ViewModeBadge => IsViewingToday ? "EN VIVO" : "HISTORIAL";
+    public string ViewModeBadge => LocalizationService.Instance.Get(IsViewingToday ? "Badge_Live" : "Badge_History");
 
     public string DateNavigationLabel
     {
         get
         {
             int diff = (int)(DateTime.Today - _selectedDate.Date).TotalDays;
-            if (diff == 0) return "HOY";
-            if (diff == 1) return "AYER";
-            return $"HACE {diff} DÍAS";
+            if (diff == 0) return LocalizationService.Instance.Get("Badge_Today");
+            if (diff == 1) return LocalizationService.Instance.Get("Badge_Yesterday");
+            return LocalizationService.Instance.Format("Badge_DaysAgo", diff);
         }
     }
+
+    public string TotalCardTitle => LocalizationService.Instance.Format("Card_TotalTitle", DateNavigationLabel);
+    public string BreakdownHeader => LocalizationService.Instance.Format("Table_BreakdownHeader", DateNavigationLabel);
+    public int PollingIntervalSeconds => Math.Max(1, _trackerService.Config.TrackingIntervalSeconds);
+    public string PollingIntervalText => LocalizationService.Instance.Format("Settings_PollingIntervalValue", PollingIntervalSeconds);
+    public string UpdatedEveryText => LocalizationService.Instance.Format("Table_UpdatedEvery", PollingIntervalSeconds);
+    public string EmptySubtitleText => LocalizationService.Instance.Format("Table_EmptySubtitle", PollingIntervalSeconds);
 
     public ObservableCollection<ActivityDisplayItem> DisplayActivities { get; } = new();
     public ObservableCollection<string> GameDirectories { get; } = new();
@@ -88,15 +98,15 @@ public class MainViewModel : ViewModelBase
     private bool _isChartOpen;
     private DateTime _chartReferenceDate = DateTime.Today;
     private string _selectedChartCategory = "Total";
-    private string _chartTitle = "Tiempo Semanal";
-    private string _chartSubtitle = "Lunes a Domingo";
+    private string _chartTitle = LocalizationService.Instance.Get("Chart_TitleAll");
+    private string _chartSubtitle = string.Empty;
     private string _chartIcon = "⏳";
     private string _chartColor = "#6366F1";
     private string _chartColorBg = "#232048";
     private string _weekTotalFormatted = "00m 00s";
-    private string _weekAverageFormatted = "00m 00s / día";
-    private string _weekPeakDay = "Sin actividad";
-    private string _weekTopAppsFormatted = "Sin datos suficientes";
+    private string _weekAverageFormatted = LocalizationService.Instance.Format("Chart_WeekAverageFormat", "00m 00s");
+    private string _weekPeakDay = LocalizationService.Instance.Get("Card_NoActivity");
+    private string _weekTopAppsFormatted = LocalizationService.Instance.Get("Chart_TopAppsInsufficient");
     private string _weekTrendFormatted = "-";
     private string _weekTrendColor = "#9CA3AF";
 
@@ -131,10 +141,10 @@ public class MainViewModel : ViewModelBase
             int daysDiff = (int)(currentMonday - refMonday).TotalDays;
             int weeksAgo = daysDiff / 7;
 
-            if (weeksAgo == 0) return "SEMANA ACTUAL";
-            if (weeksAgo == 1) return "HACE 1 SEMANA";
-            if (weeksAgo > 1) return $"HACE {weeksAgo} SEMANAS";
-            return "FUTURO";
+            if (weeksAgo == 0) return LocalizationService.Instance.Get("Chart_CurrentWeekBadge");
+            if (weeksAgo == 1) return LocalizationService.Instance.Get("Chart_OneWeekAgoBadge");
+            if (weeksAgo > 1) return LocalizationService.Instance.Format("Chart_WeeksAgoBadge", weeksAgo);
+            return LocalizationService.Instance.Get("Chart_FutureBadge");
         }
     }
 
@@ -249,7 +259,7 @@ public class MainViewModel : ViewModelBase
         }
     }
 
-    public string TrackingStatusText => IsTracking ? "Rastreando en vivo" : "Rastreo en pausa";
+    public string TrackingStatusText => LocalizationService.Instance.Get(IsTracking ? "Status_TrackingLive" : "Status_TrackingPaused");
     public string TrackingStatusColor => IsTracking ? "#10B981" : "#F59E0B";
 
     public string CurrentDateFormatted
@@ -351,8 +361,16 @@ public class MainViewModel : ViewModelBase
     public string ActiveCategory
     {
         get => _activeCategory;
-        set => SetField(ref _activeCategory, value);
+        set
+        {
+            if (SetField(ref _activeCategory, value))
+            {
+                OnPropertyChanged(nameof(ActiveCategoryDisplay));
+            }
+        }
     }
+
+    public string ActiveCategoryDisplay => LocalizationService.Instance.TranslateCategory(ActiveCategory);
 
     public string ActiveCategoryIcon
     {
@@ -422,9 +440,31 @@ public class MainViewModel : ViewModelBase
     public bool IsGeneralTabSelected => SelectedSettingsTab == "General";
     public bool IsGamesTabSelected => SelectedSettingsTab == "Juegos";
 
+    private string _selectedLanguage = LocalizationService.Instance.CurrentLanguage;
+    public string SelectedLanguage
+    {
+        get => _selectedLanguage;
+        set
+        {
+            string normalized = LocalizationService.NormalizeLanguage(value);
+            if (SetField(ref _selectedLanguage, normalized))
+            {
+                OnPropertyChanged(nameof(IsSpanishSelected));
+                OnPropertyChanged(nameof(IsEnglishSelected));
+                LocalizationService.Instance.SetLanguage(normalized);
+                _trackerService.Config.Language = normalized;
+                _ = _storageService.SaveConfigAsync(_trackerService.Config);
+            }
+        }
+    }
+
+    public bool IsSpanishSelected => SelectedLanguage == LocalizationService.Spanish;
+    public bool IsEnglishSelected => SelectedLanguage == LocalizationService.English;
+
     public ICommand SetFilterCommand { get; }
     public ICommand ToggleSettingsCommand { get; }
     public ICommand SwitchSettingsTabCommand { get; }
+    public ICommand SetLanguageCommand { get; }
     public ICommand AddGameCommand { get; }
     public ICommand RemoveGameCommand { get; }
     public ICommand AddDirectoryCommand { get; }
@@ -456,6 +496,10 @@ public class MainViewModel : ViewModelBase
         SwitchSettingsTabCommand = new RelayCommand(param =>
         {
             if (param is string tab) SelectedSettingsTab = tab;
+        });
+        SetLanguageCommand = new RelayCommand(param =>
+        {
+            if (param is string lang) SelectedLanguage = lang;
         });
         AddGameCommand = new RelayCommand(async () => await AddGameExecuteAsync());
         RemoveGameCommand = new RelayCommand(async param =>
@@ -527,13 +571,44 @@ public class MainViewModel : ViewModelBase
         {
             System.Windows.Application.Current?.Dispatcher.Invoke(() => IsTracking = state);
         };
+        LocalizationService.Instance.LanguageChanged += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(string language)
+    {
+        UpdateDateString();
+        if (!_hasActiveActivity)
+        {
+            ActiveAppText = LocalizationService.Instance.Get("Banner_Waiting");
+        }
+        OnPropertyChanged(nameof(ViewModeBadge));
+        OnPropertyChanged(nameof(DateNavigationLabel));
+        OnPropertyChanged(nameof(TotalCardTitle));
+        OnPropertyChanged(nameof(BreakdownHeader));
+        OnPropertyChanged(nameof(TrackingStatusText));
+        OnPropertyChanged(nameof(ActiveCategoryDisplay));
+        OnPropertyChanged(nameof(PollingIntervalText));
+        OnPropertyChanged(nameof(UpdatedEveryText));
+        OnPropertyChanged(nameof(EmptySubtitleText));
+        OnPropertyChanged(nameof(ChartWeekRelativeLabel));
+        OnPropertyChanged(nameof(IsSpanishSelected));
+        OnPropertyChanged(nameof(IsEnglishSelected));
+
+        if (_viewedDayData != null)
+        {
+            UpdateStatsFromData(_viewedDayData);
+            RefreshDisplayList();
+        }
+
+        if (IsChartOpen)
+        {
+            _ = RefreshChartDataAsync();
+        }
     }
 
     private void UpdateDateString()
     {
-        var culture = new CultureInfo("es-ES");
-        string formatted = _selectedDate.ToString("dddd, d 'de' MMMM 'de' yyyy", culture);
-        CurrentDateFormatted = char.ToUpper(formatted[0]) + formatted[1..];
+        CurrentDateFormatted = LocalizationService.Instance.FormatFullDate(_selectedDate);
     }
 
     public async Task LoadDateDataAsync(DateTime date)
@@ -554,6 +629,16 @@ public class MainViewModel : ViewModelBase
     public async Task InitializeAsync()
     {
         await _trackerService.InitializeAsync();
+        string savedLang = LocalizationService.NormalizeLanguage(_trackerService.Config.Language);
+        _selectedLanguage = savedLang;
+        OnPropertyChanged(nameof(SelectedLanguage));
+        OnPropertyChanged(nameof(IsSpanishSelected));
+        OnPropertyChanged(nameof(IsEnglishSelected));
+        LocalizationService.Instance.SetLanguage(savedLang);
+        OnPropertyChanged(nameof(PollingIntervalSeconds));
+        OnPropertyChanged(nameof(PollingIntervalText));
+        OnPropertyChanged(nameof(UpdatedEveryText));
+        OnPropertyChanged(nameof(EmptySubtitleText));
         UpdateConfigLists();
         StartWithWindows = StartupService.IsStartupEnabled();
         _viewedDayData = _trackerService.CurrentDayData;
@@ -568,7 +653,9 @@ public class MainViewModel : ViewModelBase
     {
         System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
-            ActiveAppText = string.IsNullOrWhiteSpace(current.Detail) ? current.ProcessName : current.Detail;
+            _hasActiveActivity = true;
+            string rawDetail = string.IsNullOrWhiteSpace(current.Detail) ? current.ProcessName : current.Detail;
+            ActiveAppText = LocalizationService.Instance.TranslateDetail(rawDetail);
             ActiveCategory = current.Category;
             ActiveCategoryIcon = current.Category switch
             {
@@ -614,21 +701,27 @@ public class MainViewModel : ViewModelBase
             .Where(a => a.Category == "Juegos")
             .OrderByDescending(a => a.SecondsSpent)
             .FirstOrDefault();
-        TopGame = topGameRecord != null ? $"{topGameRecord.Detail} ({topGameRecord.FormattedDuration})" : (IsViewingToday ? "Sin juegos hoy" : "Sin juegos este día");
+        TopGame = topGameRecord != null
+            ? $"{topGameRecord.Detail} ({topGameRecord.FormattedDuration})"
+            : LocalizationService.Instance.Get(IsViewingToday ? "Card_NoGamesToday" : "Card_NoGamesDay");
 
         // Top App
         var topAppRecord = data.Activities.Values
             .Where(a => a.Category == "Aplicaciones de Escritorio")
             .OrderByDescending(a => a.SecondsSpent)
             .FirstOrDefault();
-        TopDesktopApp = topAppRecord != null ? $"{topAppRecord.Detail} ({topAppRecord.FormattedDuration})" : (IsViewingToday ? "Sin apps hoy" : "Sin apps este día");
+        TopDesktopApp = topAppRecord != null
+            ? $"{LocalizationService.Instance.TranslateDetail(topAppRecord.Detail)} ({topAppRecord.FormattedDuration})"
+            : LocalizationService.Instance.Get(IsViewingToday ? "Card_NoAppsToday" : "Card_NoAppsDay");
 
         // Top Web
         var topWebRecord = data.Activities.Values
             .Where(a => a.Category == "Navegación Web" || a.Category == "Navegación Web (Edge)")
             .OrderByDescending(a => a.SecondsSpent)
             .FirstOrDefault();
-        TopWebDomain = topWebRecord != null ? $"{topWebRecord.Detail} ({topWebRecord.FormattedDuration})" : (IsViewingToday ? "Sin navegación hoy" : "Sin navegación este día");
+        TopWebDomain = topWebRecord != null
+            ? $"{LocalizationService.Instance.TranslateDetail(topWebRecord.Detail)} ({topWebRecord.FormattedDuration})"
+            : LocalizationService.Instance.Get(IsViewingToday ? "Card_NoWebToday" : "Card_NoWebDay");
     }
 
     private void RefreshDisplayList()
@@ -691,7 +784,7 @@ public class MainViewModel : ViewModelBase
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = "Selecciona la carpeta de tu biblioteca de juegos (Steam, Epic, etc.)"
+            Title = LocalizationService.Instance.Get("Settings_BrowseDialogTitle")
         };
 
         if (dialog.ShowDialog() == true)
@@ -760,39 +853,40 @@ public class MainViewModel : ViewModelBase
             weekData[todayStr] = _trackerService.CurrentDayData;
         }
 
+        var loc = LocalizationService.Instance;
         switch (SelectedChartCategory)
         {
             case "Juegos":
-                ChartTitle = "Distribución Semanal: Juegos";
+                ChartTitle = loc.Get("Chart_TitleGames");
                 ChartIcon = "🎮";
                 ChartColor = "#2DD4BF";
                 ChartColorBg = "#132E2B";
                 break;
             case "Aplicaciones de Escritorio":
-                ChartTitle = "Distribución Semanal: Escritorio";
+                ChartTitle = loc.Get("Chart_TitleDesktop");
                 ChartIcon = "📁";
                 ChartColor = "#2DD4BF";
                 ChartColorBg = "#132E2B";
                 break;
             case "Navegación Web":
             case "Navegación Web (Edge)":
-                ChartTitle = "Distribución Semanal: Navegación Web";
+                ChartTitle = loc.Get("Chart_TitleWeb");
                 ChartIcon = "☁";
                 ChartColor = "#2DD4BF";
                 ChartColorBg = "#132E2B";
                 break;
             default:
-                ChartTitle = "Distribución Semanal: Todo";
+                ChartTitle = loc.Get("Chart_TitleAll");
                 ChartIcon = "⏱";
                 ChartColor = "#2DD4BF";
                 ChartColorBg = "#132E2B";
                 break;
         }
 
-        var culture = new CultureInfo("es-ES");
+        var culture = loc.CurrentCulture;
         DateTime monday = weekDates[0];
         DateTime sunday = weekDates[6];
-        ChartSubtitle = $"Del {monday.ToString("d 'de' MMMM", culture)} al {sunday.ToString("d 'de' MMMM 'de' yyyy", culture)}";
+        ChartSubtitle = loc.FormatChartDateRange(monday, sunday);
 
         var daySecondsList = new List<int>();
         foreach (var d in weekDates)
@@ -818,13 +912,13 @@ public class MainViewModel : ViewModelBase
 
         int totalWeekSec = daySecondsList.Sum();
         WeekTotalFormatted = DailyTrackingData.FormatSeconds(totalWeekSec);
-        WeekAverageFormatted = $"{DailyTrackingData.FormatSeconds(totalWeekSec / 7)} / día";
+        WeekAverageFormatted = loc.Format("Chart_WeekAverageFormat", DailyTrackingData.FormatSeconds(totalWeekSec / 7));
 
         int peakSec = -1;
-        string peakDayName = "Sin actividad";
+        string peakDayName = loc.Get("Card_NoActivity");
 
-        string[] dayNames = { "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo" };
-        string[] dayShortNames = { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
+        string[] dayNames = loc.GetWeekDayNames();
+        string[] dayShortNames = loc.GetWeekDayShortNames();
 
         var newBars = new List<DayBarItem>();
         for (int i = 0; i < 7; i++)
@@ -882,18 +976,18 @@ public class MainViewModel : ViewModelBase
             double pct = (diff / prevWeekTotalSec) * 100;
             if (pct > 0)
             {
-                WeekTrendFormatted = $"▲ {pct:F1}% más que sem. pasada";
-                WeekTrendColor = "#EF4444"; // Rojo (más tiempo)
+                WeekTrendFormatted = loc.Format("Chart_TrendMore", pct);
+                WeekTrendColor = "#EF4444"; // Red (more time)
             }
             else
             {
-                WeekTrendFormatted = $"▼ {Math.Abs(pct):F1}% menos que sem. pasada";
-                WeekTrendColor = "#10B981"; // Verde (menos tiempo)
+                WeekTrendFormatted = loc.Format("Chart_TrendLess", Math.Abs(pct));
+                WeekTrendColor = "#10B981"; // Green (less time)
             }
         }
         else
         {
-            WeekTrendFormatted = "Sin datos semana previa";
+            WeekTrendFormatted = loc.Get("Chart_TrendNoPrev");
             WeekTrendColor = "#9CA3AF";
         }
 
@@ -911,7 +1005,8 @@ public class MainViewModel : ViewModelBase
 
                 if (match)
                 {
-                    string key = string.IsNullOrWhiteSpace(act.Detail) ? act.ProcessName : act.Detail;
+                    string rawKey = string.IsNullOrWhiteSpace(act.Detail) ? act.ProcessName : act.Detail;
+                    string key = loc.TranslateDetail(rawKey);
                     if (!allActivities.ContainsKey(key)) allActivities[key] = 0;
                     allActivities[key] += act.SecondsSpent;
                 }
@@ -926,7 +1021,7 @@ public class MainViewModel : ViewModelBase
         }
         else
         {
-            WeekTopAppsFormatted = "Sin actividad destacada";
+            WeekTopAppsFormatted = loc.Get("Chart_TopAppsEmpty");
         }
 
         WeekBars.Clear();

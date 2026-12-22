@@ -1,3 +1,5 @@
+**Español** | English: [README.en.md](README.en.md)
+
 # Screen Time Tracker
 
 Aplicación de escritorio para Windows desarrollada con C#, .NET 8 y WPF, diseñada para monitorear y registrar el tiempo de uso en pantalla de manera automática, categorizando la actividad y almacenando los datos de forma local.
@@ -17,6 +19,7 @@ Screen Time Tracker monitorea la ventana activa en primer plano a intervalos reg
   - Navegación entre fechas para consultar registros históricos.
   - **Dashboard Semanal avanzado**: Gráfico interactivo, visualización de tendencias comparativas (ej. un X% más que la semana pasada), día pico de uso y ranking Top 3 de aplicaciones más usadas por categoría.
 - **Interfaz moderna y Responsive**: Diseño UI con efectos visuales dinámicos que se adapta limpiamente al reducir el tamaño de la ventana.
+- **Soporte multi-idioma (Español / Inglés)**: Permite cambiar el idioma de la interfaz en tiempo real desde **Configuración → General → Idioma**, guardando la preferencia en `registros/config.json`.
 - **Persistencia local en JSON**: Guarda los registros diarios y la configuración en la carpeta `registros/` en formato JSON, garantizando privacidad total sin dependencias de servicios externos ni telemetría.
 - **Configuración personalizada**: Permite gestionar las rutas de bibliotecas de juegos y ajustar los parámetros de monitoreo desde la interfaz o editando el archivo de configuración.
 

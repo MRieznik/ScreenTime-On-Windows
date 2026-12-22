@@ -9,6 +9,8 @@ namespace ScreenTimeTracker.Services;
 public class TrayIconService : IDisposable
 {
     private NotifyIcon? _notifyIcon;
+    private ToolStripMenuItem? _openMenuItem;
+    private ToolStripMenuItem? _exitMenuItem;
     private bool _hasShownBalloon = false;
 
     public event Action? OnOpenRequested;
@@ -20,23 +22,24 @@ public class TrayIconService : IDisposable
 
         Icon? appIcon = LoadAppIcon();
 
+        var loc = LocalizationService.Instance;
         var contextMenu = new ContextMenuStrip();
 
-        var openMenuItem = new ToolStripMenuItem("Abrir Screen Time Tracker");
-        openMenuItem.Font = new Font(openMenuItem.Font, FontStyle.Bold);
-        openMenuItem.Click += (s, e) => OnOpenRequested?.Invoke();
-        contextMenu.Items.Add(openMenuItem);
+        _openMenuItem = new ToolStripMenuItem(loc.Get("Tray_Open"));
+        _openMenuItem.Font = new Font(_openMenuItem.Font, FontStyle.Bold);
+        _openMenuItem.Click += (s, e) => OnOpenRequested?.Invoke();
+        contextMenu.Items.Add(_openMenuItem);
 
         contextMenu.Items.Add(new ToolStripSeparator());
 
-        var exitMenuItem = new ToolStripMenuItem("Salir completamente");
-        exitMenuItem.Click += (s, e) => OnExitRequested?.Invoke();
-        contextMenu.Items.Add(exitMenuItem);
+        _exitMenuItem = new ToolStripMenuItem(loc.Get("Tray_Exit"));
+        _exitMenuItem.Click += (s, e) => OnExitRequested?.Invoke();
+        contextMenu.Items.Add(_exitMenuItem);
 
         _notifyIcon = new NotifyIcon
         {
             Icon = appIcon ?? SystemIcons.Application,
-            Text = "Screen Time Tracker - Activo en segundo plano",
+            Text = loc.Get("Tray_Tooltip"),
             Visible = true,
             ContextMenuStrip = contextMenu
         };
@@ -49,6 +52,25 @@ public class TrayIconService : IDisposable
                 OnOpenRequested?.Invoke();
             }
         };
+
+        loc.LanguageChanged += HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(string _)
+    {
+        var loc = LocalizationService.Instance;
+        if (_openMenuItem != null)
+        {
+            _openMenuItem.Text = loc.Get("Tray_Open");
+        }
+        if (_exitMenuItem != null)
+        {
+            _exitMenuItem.Text = loc.Get("Tray_Exit");
+        }
+        if (_notifyIcon != null)
+        {
+            _notifyIcon.Text = loc.Get("Tray_Tooltip");
+        }
     }
 
     public void NotifyMinimized()
@@ -60,14 +82,14 @@ public class TrayIconService : IDisposable
             _notifyIcon.ShowBalloonTip(
                 2500,
                 "Screen Time Tracker",
-                "La aplicación continúa rastreando en segundo plano. Haz clic en este icono para abrirla de nuevo.",
+                LocalizationService.Instance.Get("Tray_MinimizedMessage"),
                 ToolTipIcon.Info
             );
             _hasShownBalloon = true;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[TrayIcon] Error al mostrar globo informativo: {ex.Message}");
+            Debug.WriteLine($"[TrayIcon] Error showing balloon tip: {ex.Message}");
         }
     }
 
@@ -107,6 +129,8 @@ public class TrayIconService : IDisposable
 
     public void Dispose()
     {
+        LocalizationService.Instance.LanguageChanged -= HandleLanguageChanged;
+
         if (_notifyIcon != null)
         {
             _notifyIcon.Visible = false;
@@ -114,6 +138,8 @@ public class TrayIconService : IDisposable
             _notifyIcon.Dispose();
             _notifyIcon = null;
         }
+        _openMenuItem = null;
+        _exitMenuItem = null;
         GC.SuppressFinalize(this);
     }
 }

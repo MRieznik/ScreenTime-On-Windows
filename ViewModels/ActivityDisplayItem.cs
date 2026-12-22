@@ -1,4 +1,5 @@
 using System;
+using ScreenTimeTracker.Services;
 
 namespace ScreenTimeTracker.ViewModels;
 
@@ -38,6 +39,7 @@ public class ActivityDisplayItem : ViewModelBase
         {
             if (SetField(ref _category, value))
             {
+                OnPropertyChanged(nameof(DisplayCategory));
                 OnPropertyChanged(nameof(CategoryIcon));
                 OnPropertyChanged(nameof(CategoryColor));
                 OnPropertyChanged(nameof(CategoryBadgeBg));
@@ -45,11 +47,21 @@ public class ActivityDisplayItem : ViewModelBase
         }
     }
 
+    public string DisplayCategory => LocalizationService.Instance.TranslateCategory(Category);
+
     public string Detail
     {
         get => _detail;
-        set => SetField(ref _detail, value);
+        set
+        {
+            if (SetField(ref _detail, value))
+            {
+                OnPropertyChanged(nameof(DisplayDetail));
+            }
+        }
     }
+
+    public string DisplayDetail => LocalizationService.Instance.TranslateDetail(Detail);
 
     public int SecondsSpent
     {
@@ -66,8 +78,17 @@ public class ActivityDisplayItem : ViewModelBase
     public double PercentageOfTotal
     {
         get => _percentageOfTotal;
-        set => SetField(ref _percentageOfTotal, value);
+        set
+        {
+            if (SetField(ref _percentageOfTotal, value))
+            {
+                OnPropertyChanged(nameof(PercentageOfTotalText));
+            }
+        }
     }
+
+    public string PercentageOfTotalText =>
+        LocalizationService.Instance.Format("Activity_PercentOfTotal", PercentageOfTotal);
 
     public DateTime LastActive
     {

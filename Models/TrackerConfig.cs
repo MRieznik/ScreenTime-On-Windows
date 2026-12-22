@@ -8,9 +8,10 @@ public class TrackerConfig
 {
     public int TrackingIntervalSeconds { get; set; } = 5;
     public bool StartWithWindows { get; set; } = false;
+    public string Language { get; set; } = "es";
 
     /// <summary>
-    /// Rutas de bibliotecas de juegos (Steam, Battle.net, Epic, Hytale, etc.)
+    /// Game library paths (Steam, Battle.net, Epic, Hytale, etc.)
     /// </summary>
     public List<string> GameDirectories { get; set; } = new()
     {
